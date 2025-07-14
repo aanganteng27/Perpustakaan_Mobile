@@ -1,0 +1,45 @@
+name: perpustakaan_app
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.7.2 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  lucide_icons: ^0.257.0
+  sqflite: ^2.0.0+4
+  path: ^1.8.3
+  uuid: ^4.5.1
+  provider: ^6.0.0
+  fl_chart: ^1.0.0
+  http: ^1.4.0
+  shared_preferences: ^2.2.2
+  url_launcher: ^6.2.5
+  image_picker: ^1.0.4
+  path_provider: ^2.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.4.15
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/animated_bg.gif.png
+    - assets/aanganteng.png
+    - assets/Flutter.jpg
+    - assets/JARINGAN KOMPUTER.jpg
+    - assets/Pemrograman dart.jpg
+    - assets/UI DAN UX.jpg
+    - assets/Buku ajar algoritma dan Struktur data.jpg
+    - assets/fallback_image.png
+    - assets/placeholder.jpg
+    - assets/default_avatar.png  # ✅ Tambahkan gambar default profil
