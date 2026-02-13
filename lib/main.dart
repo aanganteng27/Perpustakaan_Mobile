@@ -12,6 +12,7 @@ import 'screens/register_screen.dart';
 import 'screens/book_detail_screen.dart';
 import 'screens/fines_page.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/profile_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,11 +34,13 @@ class PerpustakaanApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context);
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Perpustakaan Digital',
       themeMode: themeProvider.themeMode,
+
       theme: ThemeData(
         brightness: Brightness.light,
         primarySwatch: Colors.deepPurple,
@@ -47,18 +50,9 @@ class PerpustakaanApp extends StatelessWidget {
           foregroundColor: Colors.white,
           centerTitle: true,
         ),
-        textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 16.0)),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.deepPurple,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          ),
-        ),
+        textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 16)),
       ),
+
       darkTheme: ThemeData(
         brightness: Brightness.dark,
         primarySwatch: Colors.deepPurple,
@@ -68,39 +62,66 @@ class PerpustakaanApp extends StatelessWidget {
           foregroundColor: Colors.white,
           centerTitle: true,
         ),
-        textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 16.0)),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.deepPurpleAccent,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          ),
-        ),
+        textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 16)),
       ),
+
       initialRoute: '/',
       routes: {
         '/': (context) => const SplashScreen(),
         '/landing': (context) => const LandingScreen(),
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
-        '/fines': (context) => FinesPage(), // ✅ const DIHAPUS agar tidak error
       },
+
       onGenerateRoute: (settings) {
+        // DASHBOARD
         if (settings.name == '/dashboard') {
-          final userId = settings.arguments as String;
+          if (authProvider.userId.isEmpty) {
+            return MaterialPageRoute(builder: (_) => const LoginScreen());
+          }
           return MaterialPageRoute(
-            builder: (context) => DashboardScreen(userId: userId),
+            builder:
+                (_) =>
+                    const DashboardScreen(), // <-- userId diambil di dalam DashboardScreen
           );
         }
+
+        // BOOK DETAIL
         if (settings.name == '/bookDetail') {
           final book = settings.arguments as Book;
           return MaterialPageRoute(
-            builder: (context) => BookDetailScreen(book: book),
+            builder: (_) => BookDetailScreen(book: book),
           );
         }
+
+        // FINES PAGE
+        if (settings.name == '/fines') {
+          final args = settings.arguments;
+          if (args == null || args.toString().isEmpty) {
+            return MaterialPageRoute(
+              builder:
+                  (_) => const Scaffold(
+                    body: Center(child: Text('User ID tidak valid')),
+                  ),
+            );
+          }
+          return MaterialPageRoute(
+            builder: (_) => FinesPage(userId: args.toString()),
+          );
+        }
+
+        // PROFILE SCREEN
+        if (settings.name == '/profile') {
+          if (authProvider.userId.isEmpty) {
+            return MaterialPageRoute(builder: (_) => const LoginScreen());
+          }
+          return MaterialPageRoute(
+            builder:
+                (_) =>
+                    const ProfileScreen(), // <-- userId diambil di dalam ProfileScreen
+          );
+        }
+
         return null;
       },
     );

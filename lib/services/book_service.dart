@@ -16,14 +16,11 @@ class BookService {
       );
 
       if (response.statusCode == 200) {
-        final body = response.body;
-        final jsonData = json.decode(body);
-
+        final jsonData = json.decode(response.body);
         print("✅ RESPONSE: $jsonData");
 
         List<dynamic> bookList;
 
-        // ✅ Antisipasi jika respons API langsung list atau terbungkus "data"
         if (jsonData is List) {
           bookList = jsonData;
         } else if (jsonData is Map && jsonData.containsKey('data')) {
@@ -32,9 +29,13 @@ class BookService {
           throw Exception("Format data buku tidak dikenali");
         }
 
-        return bookList
-            .map<Book>((bookJson) => Book.fromJson(bookJson))
-            .toList();
+        return bookList.map<Book>((bookJson) {
+          final Map<String, dynamic> modifiedJson = {
+            ...bookJson,
+            'cover_url': bookJson['cover_url'], // pakai route baru
+          };
+          return Book.fromJson(modifiedJson);
+        }).toList();
       } else {
         print('❌ RESPONSE ERROR (${response.statusCode}): ${response.body}');
         throw Exception(

@@ -1,136 +1,97 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../models/borrow_history.dart';
+import '../models/loan.dart'; // Gunakan model Loan yang baru kita update
 
 class LoanService {
+  // Pastikan IP Address ini sesuai dengan laptop/server kamu
   static const String baseUrl = 'http://192.168.100.26:8000/api';
 
-  // ✅ Meminjam buku
-  static Future<BorrowHistory> createLoan(String bookId, String userId) async {
-    final url = Uri.parse('$baseUrl/borrow');
-
-    final now = DateTime.now();
-    final borrowedAt = now.toIso8601String();
-    final dueDate = now.add(const Duration(days: 7)).toIso8601String();
-
-    final bodyData = {
-      'book_id': bookId,
-      'user_id': userId,
-      'borrowed_at': borrowedAt,
-      'due_date': dueDate,
-    };
+  /// ✨ Membuat pengajuan pinjaman buku baru (Status: Pending)
+  static Future<Loan> createLoan(String bookId, String userId) async {
+    final url = Uri.parse('$baseUrl/loans');
+    final bodyData = {'book_id': bookId, 'user_id': userId};
 
     final response = await http.post(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
       body: jsonEncode(bodyData),
     );
 
-    print('📤 POST to $url');
-    print('📦 Payload: $bodyData');
-    print('🔁 Status Code: ${response.statusCode}');
-    print('📥 Response Body: ${response.body}');
+    print('📤 POST $url | Status: ${response.statusCode}');
 
-    try {
-      final json = jsonDecode(response.body);
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return BorrowHistory.fromJson(json['data']);
-      } else {
-        throw Exception('Gagal meminjam buku: ${json['message'] ?? 'Unknown error'}');
-      }
-    } catch (e) {
-      throw Exception('Gagal meminjam buku: Format response tidak valid.');
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final jsonResponse = jsonDecode(response.body);
+      final data = jsonResponse['loan'];
+      if (data == null) throw Exception('Data peminjaman kosong dari server');
+      return Loan.fromJson(data);
+    } else {
+      // Mengambil pesan error dari backend (misal: "Stok buku habis")
+      final errorMsg = jsonDecode(response.body)['message'] ?? 'Gagal meminjam buku';
+      throw Exception(errorMsg);
     }
   }
 
-  // ✅ Mengembalikan buku
+  /// ✨ Ambil semua daftar pinjaman milik user
+  static Future<List<Loan>> fetchUserLoans(String userId) async {
+    final url = Uri.parse('$baseUrl/loans?user_id=$userId');
+
+    final response = await http.get(
+      url,
+      headers: {'Accept': 'application/json'},
+    );
+
+    print('📤 GET $url | Status: ${response.statusCode}');
+
+    if (response.statusCode == 200) {
+      final jsonResponse = jsonDecode(response.body);
+      // Backend kita mengirim data dalam format: { status: 'success', data: [...] }
+      final dataList = (jsonResponse['data'] as List<dynamic>?) ?? [];
+      return dataList.map((e) => Loan.fromJson(e)).toList();
+    } else {
+      print('📥 Error Body: ${response.body}');
+      return [];
+    }
+  }
+
+  /// ✨ Melaporkan buku hilang (API route untuk Flutter)
+  static Future<Loan> reportLost(String loanId) async {
+    final url = Uri.parse('$baseUrl/loans/$loanId/lost');
+
+    final response = await http.put(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    );
+
+    print('📤 PUT $url | Status: ${response.statusCode}');
+
+    if (response.statusCode == 200) {
+      final jsonResponse = jsonDecode(response.body);
+      return Loan.fromJson(jsonResponse['loan']);
+    } else {
+      final errorMsg = jsonDecode(response.body)['message'] ?? 'Gagal melaporkan buku hilang';
+      throw Exception(errorMsg);
+    }
+  }
+
+  // Catatan: Fungsi returnBook (kembalikan) biasanya dilakukan oleh ADMIN 
+  // melalui Dashboard. Tapi jika kamu ingin user bisa klik "Kembalikan" 
+  // dari aplikasi, kamu bisa aktifkan fungsi ini.
   static Future<void> returnBook(String loanId) async {
-    final url = Uri.parse('$baseUrl/borrow/$loanId');
-
+    final url = Uri.parse('$baseUrl/loans/$loanId/return');
+    
     final response = await http.put(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'returned': true}),
-    );
-
-    print('📤 PUT to $url');
-    print('🔁 Status Code: ${response.statusCode}');
-    print('📥 Response Body: ${response.body}');
-
-    if (response.statusCode != 200) {
-      throw Exception('Gagal mengembalikan buku');
-    }
-  }
-
-  // ✅ Melaporkan buku hilang
-  static Future<void> reportLost(String loanId) async {
-    final url = Uri.parse('$baseUrl/borrow/$loanId/lost');
-
-    final response = await http.put(
-      url,
-      headers: {'Content-Type': 'application/json'},
-    );
-
-    print('📤 PUT to $url');
-    print('🔁 Status Code: ${response.statusCode}');
-    print('📥 Response Body: ${response.body}');
-
-    if (response.statusCode != 200) {
-      try {
-        final json = jsonDecode(response.body);
-        throw Exception('Gagal melaporkan buku hilang: ${json['message']}');
-      } catch (e) {
-        throw Exception('Gagal melaporkan buku hilang: Format response tidak valid.');
-      }
-    }
-  }
-
-  // ✅ Daftar buku yang dipinjam
-  static Future<List<BorrowHistory>> fetchBorrowedBooks(String userId) async {
-    final url = Uri.parse('$baseUrl/borrow?user_id=$userId');
-
-    final response = await http.get(
       url,
       headers: {'Accept': 'application/json'},
     );
 
-    print('📤 GET to $url');
-    print('🔁 Status Code: ${response.statusCode}');
-    print('📥 Response Body: ${response.body}');
-
-    if (response.statusCode == 200) {
-      final json = jsonDecode(response.body);
-      final List<dynamic> data = json['data'] ?? json;
-      return data.map((e) => BorrowHistory.fromJson(e)).toList();
-    } else {
-      throw Exception('Gagal memuat daftar pinjaman');
+    if (response.statusCode != 200) {
+      throw Exception('Gagal memproses pengembalian');
     }
-  }
-
-  // ✅ Riwayat peminjaman
-  static Future<List<BorrowHistory>> fetchBorrowHistory(String userId) async {
-    final url = Uri.parse('$baseUrl/borrow/history?user_id=$userId');
-
-    final response = await http.get(
-      url,
-      headers: {'Accept': 'application/json'},
-    );
-
-    print('📤 GET to $url');
-    print('🔁 Status Code: ${response.statusCode}');
-    print('📥 Response Body: ${response.body}');
-
-    if (response.statusCode == 200) {
-      final json = jsonDecode(response.body);
-      final List<dynamic> data = json['data'] ?? json;
-      return data.map((e) => BorrowHistory.fromJson(e)).toList();
-    } else {
-      throw Exception('Gagal memuat riwayat peminjaman');
-    }
-  }
-
-  // ✅ Alias untuk dashboard
-  static Future<List<BorrowHistory>> fetchUserLoans(String userId) async {
-    return fetchBorrowedBooks(userId);
   }
 }

@@ -20,24 +20,16 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkLoginStatus() async {
-    await Future.delayed(const Duration(seconds: 2)); // efek splash
+    await Future.delayed(const Duration(seconds: 2));
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    // Ambil data user langsung dari authProvider
-    final user = authProvider.user;
-
-    // Jika user tidak null dan memiliki ID, lanjut ke dashboard
-    if (authProvider.isLoggedIn &&
-        user['id'] != null &&
-        user['id'].toString().isNotEmpty) {
-      final userId = user['id'].toString();
+    if (authProvider.isLoggedIn && authProvider.userId.isNotEmpty) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => DashboardScreen(userId: userId)),
+        MaterialPageRoute(builder: (_) => const DashboardScreen()),
       );
     } else {
-      // Jika belum login, arahkan ke landing screen
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const LandingScreen()),

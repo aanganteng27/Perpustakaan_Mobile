@@ -8,15 +8,13 @@ class UserService {
     final response = await http.get(Uri.parse('$baseUrl/api/users/$userId'));
 
     if (response.statusCode == 200) {
-      final json = jsonDecode(response.body);
-      final data = json['data'];
-
+      final data = jsonDecode(response.body); // langsung user object
       return {
         'name': data['name'] ?? '',
         'email': data['email'] ?? '',
         'memberId': data['id'].toString(),
-        'Indonesia': 'Indonesia',
-        'International Women University': 'IWU',
+        'country': 'Indonesia', // konsisten dengan dashboard_screen
+        'institution': 'International Women University',
       };
     } else {
       throw Exception('Gagal mengambil data user');
